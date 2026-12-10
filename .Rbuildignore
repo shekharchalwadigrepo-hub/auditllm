@@ -1,0 +1,7 @@
+^.*\.Rproj$
+^NOTES\.md$
+^\.Rproj\.user$
+^README\.md$
+^NEWS\.md$
+^\.git$
+^\.gitignore$

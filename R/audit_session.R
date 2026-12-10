@@ -18,6 +18,8 @@
 #'   that will be used for subsequent calls. Stored by reference.
 #'
 #' @return An object of class `audit_session`.
+#' @importFrom rlang %||%
+#' @importFrom stats setNames
 #' @export
 #' @examples
 #' \dontrun{
@@ -113,7 +115,7 @@ capture_environment <- function() {
   installed <- utils::installed.packages()
   present <- intersect(key_pkgs, rownames(installed))
   if (length(present) > 0) {
-    env$key_packages <- setNames(
+    env$key_packages <- stats::setNames(
       installed[present, "Version"],
       present
     )
