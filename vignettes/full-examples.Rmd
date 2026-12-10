@@ -1,0 +1,200 @@
+---
+title: "Full examples for auditllm"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Full examples for auditllm}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  eval = TRUE
+)
+```
+
+# Full examples covering all scenarios
+
+This vignette demonstrates every major workflow supported by `auditllm`.
+
+```{r setup}
+library(auditllm)
+```
+
+## Scenario 1: Basic exploratory session (mock responses)
+
+```{r}
+sess1 <- audit_session(
+  provider = "ellmer",
+  model = "claude-3-5-sonnet",
+  risk_tier = "exploratory",
+  project = "ADAM-exploration",
+  user = "analyst1"
+)
+
+print(sess1)
+
+res1 <- chat(
+  sess1,
+  prompt = "Review this simple derivation for obvious issues.",
+  code = "advs <- advs %>% mutate(aval = ifelse(is.na(aval), 0, aval))"
+)
+
+cat(res1$reply, "\n")
+
+approve(
+  res1$session,
+  code = res1$suggested_code %||% "no code suggested",
+  reviewer = "analyst1@company.com",
+  comment = "Acceptable for exploratory work only"
+)
+
+export_report(res1$session)
+export_json(res1$session)
+```
+
+## Scenario 2: Supporting-analysis risk tier with pharma report
+
+```{r}
+sess2 <- audit_session(
+  provider = "local",
+  model = "llama3.1",
+  risk_tier = "supporting",
+  project = "CSR-tables",
+  temperature = 0,
+  seed = 42
+)
+
+res2 <- chat(
+  sess2,
+  prompt = "Check whether this summary statistic code matches the SAP.",
+  code = "mean_age <- mean(adsl$age, na.rm = TRUE)"
+)
+
+approve(
+  res2$session,
+  code = "mean_age <- mean(adsl$age, na.rm = TRUE)",
+  reviewer = "senior.analyst@company.com",
+  comment = "Matches SAP Section 6.1; low risk"
+)
+
+export_pharma_report(
+  res2$session,
+  study_id = "STUDY-ABC-001",
+  sap_reference = "SAP Section 6.1 - Demographics"
+)
+```
+
+## Scenario 3: Critical risk tier (approval required, no live model)
+
+```{r}
+sess3 <- audit_session(
+  provider = "ellmer",
+  model = "gpt-4o",
+  risk_tier = "critical",
+  project = "primary-endpoint"
+)
+
+res3 <- chat(
+  sess3,
+  prompt = "Propose a derivation for the primary endpoint flag.",
+  code = "adqs <- adqs %>% mutate(crit1fl = if_else(aval >= 3, 'Y', 'N'))"
+)
+
+# Explicit dual-style approval record
+approve(
+  res3$session,
+  code = res3$suggested_code %||% "pending review",
+  reviewer = "biostatistician@company.com",
+  comment = "Requires independent QC before use in submission"
+)
+
+export_pharma_report(
+  res3$session,
+  study_id = "STUDY-ABC-001",
+  sap_reference = "SAP Section 8.2 - Primary Endpoint"
+)
+```
+
+## Scenario 4: Integration with a clinChat / ellmer chat object
+
+```{r}
+# Simulate a clinChat-style object (in real use this comes from clinChat::create_clinical_chat)
+fake_clinchat <- list(
+  model = "llama3.1-local",
+  chat = function(prompt) {
+    paste("Simulated clinChat reply to:", substr(prompt, 1, 60), "...")
+  }
+)
+class(fake_clinchat) <- c("Chat", "R6")
+
+sess4 <- audit_from_clinchat(
+  chat_obj = fake_clinchat,
+  project = "clinchat-exploratory",
+  risk_tier = "exploratory",
+  user = "data.scientist"
+)
+
+res4 <- chat(
+  sess4,
+  prompt = "Summarize adverse events by treatment arm and severity."
+)
+
+cat("Live-style reply:\n", res4$reply, "\n")
+
+approve(
+  res4$session,
+  code = "# No executable code suggested in this summary",
+  reviewer = "data.scientist@company.com",
+  comment = "Summary only; no code executed"
+)
+
+export_pharma_report(res4$session, study_id = "EXPLORATORY-CHAT")
+```
+
+## Scenario 5: Multiple messages in one session + JSON export
+
+```{r}
+sess5 <- audit_session(
+  provider = "ellmer",
+  model = "claude-3-5-sonnet",
+  risk_tier = "supporting",
+  project = "multi-turn-review"
+)
+
+# Turn 1
+res5a <- chat(sess5, "What columns are typically in ADSL?")
+# Turn 2
+res5b <- chat(
+  res5a$session,
+  "Now review this filter.",
+  code = "adsl_itt <- adsl %>% filter(ittfl == 'Y')"
+)
+
+approve(
+  res5b$session,
+  code = "adsl_itt <- adsl %>% filter(ittfl == 'Y')",
+  reviewer = "programmer@company.com",
+  comment = "Standard ITT filter"
+)
+
+json_path <- export_json(res5b$session)
+cat("Full session JSON written to:", json_path, "\n")
+```
+
+## Scenario 6: Environment capture and print
+
+```{r}
+sess6 <- audit_session(
+  provider = "mock",
+  model = "test",
+  project = "env-check"
+)
+
+print(sess6)
+str(sess6$metadata$environment, max.level = 1)
+```
+
+All session directories are created under `auditllm/sessions/` and can be archived with the analysis package for audit purposes.

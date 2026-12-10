@@ -1,0 +1,84 @@
+---
+title: "Getting started with auditllm"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with auditllm}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+# Introduction
+
+`auditllm` records LLM interactions so they can be reviewed and defended in regulated settings.
+
+```{r setup}
+library(auditllm)
+```
+
+## Creating a session
+
+```{r}
+sess <- audit_session(
+  provider = "ellmer",
+  model = "claude-3-5-sonnet",
+  risk_tier = "exploratory",
+  project = "example-study"
+)
+
+print(sess)
+```
+
+## Recording a chat and approval
+
+```{r}
+result <- chat(
+  sess,
+  prompt = "Suggest a safer way to handle missing values.",
+  code = "data$new <- ifelse(is.na(data$x), 0, data$x)"
+)
+
+approve(
+  result$session,
+  code = result$suggested_code %||% "fallback",
+  reviewer = "you@example.com",
+  comment = "Acceptable for exploratory analysis"
+)
+```
+
+## Exporting the audit trail
+
+```{r}
+report <- export_report(result$session)
+json   <- export_json(result$session)
+
+cat("Report:", report, "\n")
+cat("JSON:  ", json, "\n")
+```
+
+## Pharma-oriented report
+
+```{r}
+pharma_report <- export_pharma_report(
+  result$session,
+  study_id = "EXAMPLE-001",
+  sap_reference = "SAP Section 6.2"
+)
+cat("Pharma report:", pharma_report, "\n")
+```
+
+## Integration with clinChat (optional)
+
+```{r, eval = FALSE}
+# library(clinChat)
+# chat <- create_clinical_chat(your_data)
+# sess <- audit_from_clinchat(chat, project = "EXPLORATORY")
+# res <- chat(sess, "Summarize adverse events by treatment")
+# export_pharma_report(res$session)
+```

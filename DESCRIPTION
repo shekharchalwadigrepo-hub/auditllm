@@ -1,0 +1,33 @@
+Package: auditllm
+Title: Audit Trails and Provenance for LLM Interactions in R
+Version: 0.1.0
+Authors@R: 
+    person("Shekhar Eranna", "Chalwadi", email = "skrchalwadicg@gmail.com", role = c("aut", "cre"))
+Description: Provides structured logging, human-in-the-loop controls, and
+    audit-ready reporting for large language model (LLM) interactions in R.
+    Designed for regulated environments such as pharmaceutical GxP settings.
+    Captures full provenance (model identity, prompts, parameters, responses,
+    environment snapshots) and supports explicit approval before code is used.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Imports:
+    cli,
+    digest,
+    glue,
+    jsonlite,
+    rlang
+Suggests:
+    ellmer,
+    clinChat,
+    renv,
+    quarto,
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown,
+    withr
+Config/testthat/edition: 3
+VignetteBuilder: knitr
+URL: https://github.com/shekharchalwadigrepo-hub/auditllm
+BugReports: https://github.com/shekharchalwadigrepo-hub/auditllm/issues
